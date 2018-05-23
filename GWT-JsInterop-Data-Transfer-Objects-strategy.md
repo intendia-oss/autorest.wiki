@@ -1,21 +1,37 @@
-## With Classes
+Dealing with DTOs is easy! You only need to follow a few rules detailed here with examples. 
 
-From:
+### Compatible types 🔢 
+
+For your DTOs you will need some fields to play with, with only with compatible types:
+
+* Primitive types
+* _String_
+* Boxed types (Boolean, Double)
+* Arrays of compatible types
+
+Remember: **you can not initialize fields, you can not write constructors**. Then how would you give default values or avoid the fearsome _null_? Use factories:
 
 ```java
-class FirstClass extends JavaScriptObject { ... }
+public static @JsOverlay Type createType(int firstField, int secondField) {
+        Type out = new Type();
+        out.firstField = firstField;
+        out.secondField = secondField;
+        return out;
+    }
 ```
 
-... to:
+### With Classes 🗳 
+
+Declaring a Class as DTO will require this additional line:
 
 ```java
  @JsType(namespace = GLOBAL, name = "Object", isNative = true)
  class FirstClass { ... }
 ```
 
-## Getting and accesing data
+### Getting and accesing data 📚 
 
-From:
+If you are using an interface that is transitioning to DTO and you need to access to fields, you will change from:
 
 ```java
 interface FirstInterface {
@@ -32,32 +48,18 @@ class NewClass {
 }
 ```
 
-## Operating with lists
+### Operating with lists 📝 
 
-From:
-
-```java
-public final List<VuCardIw> getVuCardIws() { return JsUtil.asJavaList(getVuCardIwsRaw()); }
-public final native OverlayVuCardIw[] getVuCardIwsRaw() /*-{ return this.vuCardIws || []; }-*/;```
-```
-
-... to:
+Accessing your list is simple as:
 
 ```java
 public Type[] typeList;
 public final @JsOverlay @JsonIgnore List<Type> getTypeList() { return Arrays.asList(typeList); }
 ```
 
-## Dealing with enums
+### Dealing with enums 🏷 
 
-From:
-
-```java
-public final TypeEnum getType() { return TypeEnum.valueOf(getTypeRaw()); }
-public final native String getTypeRaw() /*-{ return this.type; }-*/;
-```
-
-... to:
+You will read and write _enums_ through _String_ fields:
 
 ```java
 public String type;
