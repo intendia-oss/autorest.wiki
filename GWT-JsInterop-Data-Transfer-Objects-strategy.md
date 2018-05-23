@@ -13,14 +13,15 @@ Remember: **you can not initialize fields, primitive fields do not have default 
 
 ```java
 @JsType(namespace = GLOBAL, name = "Object", isNative = true) class Dto {
-    public int intField; // this primitive integer might be null in the client side!
+    public int intField; // this primitive integer might be null on the client side!
     public String strField; // this is already null in java, so it not a surprise
-}
-public static @JsOverlay Type createType(int intField, String strField) {
-    Type out = new Type();
-    out.intField = intField; // but this factory assert is never null!
-    out.strField = strField; // but you can assert not-null values using factories too
-    return out;
+    
+    public static @JsOverlay Dto create(int intField, String strField) {
+        Dto out = new Dto();
+        out.intField = intField; // but this factory assert is never null!
+        out.strField = strField; // but you can assert not-null values using factories too
+        return out;
+    }
 }
 ```
 
