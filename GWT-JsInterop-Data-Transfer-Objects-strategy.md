@@ -62,6 +62,26 @@ public Type[] typeList;
 public final @JsOverlay @JsonIgnore List<Type> getTypeList() { return Arrays.asList(typeList); }
 ```
 
+In case you are dealing with _@Nullable_ arrays, no worries! Here's the solution:
+
+```java
+// The functions that will make possible the transition between arrays and lists:
+
+public static <T> List<T> optToList(@Nullable T[] data) {
+    return data == null ? emptyList() : Arrays.asList(data); }
+public static <T> T[] optToArray(List<T> list, IntFunction<T[]> generator) {
+    return list.toArray(generator.apply(0)); 
+}
+
+//Back to our DTO:
+
+public @Nullable Type[] typeItems;
+public final @JsOverlay @JsonIgnore List<Type> getItemList() { return optToList(typeItems); }
+public final @JsOverlay @JsonIgnore void setItemList(List<Type> list) {
+            this.typeItems = optToArray(list, Type[]::new);
+}
+
+````
 ### Dealing with enums 🏷 
 
 You will read and write _enums_ through _String_ fields:
