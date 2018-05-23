@@ -19,12 +19,12 @@ Dealing with DTOs is easy! You only need to follow a few rules detailed here wit
 
 ### Compatible types 🔢 
 
-For your DTOs you will need some fields to play with, but you can only use this compatible types:
-
-* Primitive types (❓byte, short, int, ❌long, float, double, boolean, ❓chart)  
-* _String_
-* Boxed types (Boolean, Double)
+For your DTOs you will need some fields to play with, and all those fields should be one of this types:
+* Primitive types (-byte-, short, int, -long-, float, double, boolean, -chart-)  
+* Boxed types (only Boolean, Double)
+* String
 * Arrays of compatible types
+* DTOs
 
 Remember: **you can not initialize fields, primitive fields do not have default values and you can not write constructors**. Then how would you give default values or avoid the fearsome _null_? So **ALWAYS** use factories:
 
