@@ -2,22 +2,26 @@ Dealing with DTOs is easy! You only need to follow a few rules detailed here wit
 
 ### Compatible types 🔢 
 
-For your DTOs you will need some fields to play with, with only with compatible types:
+For your DTOs you will need some fields to play with, but you can only use this compatible types:
 
-* Primitive types
+* Primitive types (❓byte, short, int, ❌long, float, double, boolean, ❓chart)  
 * _String_
 * Boxed types (Boolean, Double)
 * Arrays of compatible types
 
-Remember: **you can not initialize fields, you can not write constructors**. Then how would you give default values or avoid the fearsome _null_? Use factories:
+Remember: **you can not initialize fields, primitive fields do not have default values and you can not write constructors**. Then how would you give default values or avoid the fearsome _null_? So **ALWAYS** use factories:
 
 ```java
-public static @JsOverlay Type createType(int firstField, int secondField) {
-        Type out = new Type();
-        out.firstField = firstField;
-        out.secondField = secondField;
-        return out;
-    }
+@JsType(namespace = GLOBAL, name = "Object", isNative = true) class Dto {
+    public int intField; // this primitive integer might be null in the client side!
+    public String strField; // this is already null in java, so it not a surprise
+}
+public static @JsOverlay Type createType(int intField, String strField) {
+    Type out = new Type();
+    out.intField = intField; // but this factory assert is never null!
+    out.strField = strField; // but you can assert not-null values using factories too
+    return out;
+}
 ```
 
 ### With Classes 🗳 
