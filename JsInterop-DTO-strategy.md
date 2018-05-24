@@ -13,21 +13,25 @@ The type `SearchResult` is what we call a **DTO**. And this DTO can be serialize
 
 The `@JsType` annotation might be a bit scary, but it just means, in the GWT context, that this type is a plain Javascript Object and not an actual java class, and it is this _"is not an actual java class"_ what will make it so **limited**.
 
-On the other hand, the DTO strategy has the big advantage of being super-lightweight in the client side. This strategy do not generate code, it doesn't increment compilation times, and it uses the natively parsed JSON response. Almost all other strategies force you to create a paralell tree of instances, and it copies all values from the parsed JSON to the final "pure java" structure. Those strategies have other advantages, and... actually, this DTO strategy is all about limitations. So if eventually this limitations don't fit your needs, you will get forced to use those other strategies like [gwt-jackson](https://github.com/nmorel/gwt-jackson).
+On the other hand, the DTO strategy has the big advantage of being super-lightweight on the client side. This strategy does not generate code, it doesn't increment compilation times, and it uses the natively parsed JSON response. Almost all other strategies force you to create a parallel tree of instances, and it copies all values from the parsed JSON to the final "pure java" structure. Those strategies have other advantages, and... actually, this DTO strategy is all about limitations. So if eventually, these limitations don't fit your needs, you will get forced to use those other strategies like [gwt-jackson](https://github.com/nmorel/gwt-jackson).
 
 Dealing with DTOs is easy! You only need to follow a few rules detailed here with examples. 
 
-### Compatible types 🔢 
+### Compatible types 🔢
 
-For your DTOs you will need some fields to play with, and all those fields should be one of this types:
-* Primitive types (~~byte~~, short, int, ~~long~~, float, double, boolean, ~~chart~~)  
-* Boxed types (only Boolean, Double)
-* String
-* Arrays of compatible types
-* DTOs (`@JsType(namespace = GLOBAL, name = "Object", isNative = true)` class that follow this rules)
+DTOs are classes annotated with `@JsType(namespace = GLOBAL, name = "Object", isNative = true)` and all its fields are of any of these types **compatible types**:
+* **Primitive types** (only byte, short, int, ~~long~~, float, double, boolean, chart)  
+* **Boxed types** (only Boolean, Double)
+* **String**
+* **Arrays of** a compatible type
+* **DTOs** (yep, this is recursive!)
 
-Remember: **you can not initialize fields, primitive fields do not have default values and you can not write constructors**. Then how would you give default values or avoid the fearsome _null_? So **ALWAYS** use factories:
+DTOs cannot:
+* primitive fields do not have default values (this means primitive field might be null in the client side!)
+* cannot have initializers (so the primitive nullability can be solved using default values)
+* cannot have constructors 
 
+Then how would you give default values or avoid the fearsome _null_? **ALWAYS** use factories:
 ```java
 @JsType(namespace = GLOBAL, name = "Object", isNative = true) class Dto {
     public int intField; // this primitive integer might be null on the client side!
@@ -35,23 +39,14 @@ Remember: **you can not initialize fields, primitive fields do not have default 
     
     public static @JsOverlay Dto create(int intField, String strField) {
         Dto out = new Dto();
-        out.intField = intField; // but this factory assert is never null!
-        out.strField = strField; // but you can assert not-null values using factories too
+        out.intField = intField; // this factory assert 'intField' is never null!
+        out.strField = strField; // or any other '@Nonnull' field
         return out;
     }
 }
 ```
 
-### With Classes 🗳 
-
-Declaring a Class as DTO will require this additional line:
-
-```java
- @JsType(namespace = GLOBAL, name = "Object", isNative = true)
- class FirstClass { ... }
-```
-
-### Getting and accesing data 📚 
+### Getters and setters 📚 
 
 If you are using an interface that is transitioning to DTO and you need to access to fields, you will change from:
 
