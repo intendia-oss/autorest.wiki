@@ -26,16 +26,16 @@ DTOs are classes annotated with `@JsType(namespace = GLOBAL, name = "Object", is
 * **Arrays of** a compatible type
 * **DTOs** (yep, this is recursive!)
 
-DTOs cannot:
-* primitive fields do not have default values (this means primitive field might be null in the client side!)
-* cannot have initializers (so the primitive nullability can be solved using default values)
+DTOs limitations (bc in the client side DTO instances are `Objects` instantiated by the JSON.parse function):
+* primitive fields do not have default values (this also means primitive field might be null on the client side!)
+* cannot have initializers (so the primitive nullability cannot be solved using default values)
 * cannot have constructors 
 
 Then how would you give default values or avoid the fearsome _null_? **ALWAYS** use factories:
 ```java
 @JsType(namespace = GLOBAL, name = "Object", isNative = true) class Dto {
     public int intField; // this primitive integer might be null on the client side!
-    public String strField; // this is already null in java, so it not a surprise
+    public String strField; // this is already null in java, so it isn't a surprise
     
     public static @JsOverlay Dto create(int intField, String strField) {
         Dto out = new Dto();
@@ -45,27 +45,32 @@ Then how would you give default values or avoid the fearsome _null_? **ALWAYS** 
     }
 }
 ```
+Factories are a good idea anyways. So just be clean and always instantiate DTOs using a factory. If the instance has primitives always initialize them in the factory.
 
 ### Getters and setters 📚 
 
-If you are using an interface that is transitioning to DTO and you need to access to fields, you will change from:
+As you can see in previous examples, getter and setter aren't used. We strongly discourage using it. DTOs MUST not have any behavior, only data. Getters and setter add no value, no clarity. So, **always** declare fields as fields, no getters and setters.
+
+BUT! sometimes it is useful to add some java friendly transform utility. This method will not describe the content of the DTO, it just adds some nice transformation. Those methods are called "extension methods" (bc there are actually poor man's extension methods) and can be defined this way:
 
 ```java
-interface FirstInterface {
-    @Nullable String getField();
-    void setField(@Nullable String theField);
+@JsType(namespace = GLOBAL, name = "Object", isNative = true) class Dto {
+    public String msg;   
+    public final @JsOverlay @JsonIgnore SafeHtml getMsgHtml() {
+        return SafeHtmlUtils.fromTrustedString(msg);
+    }
 }
 ```
 
-to...
+Must be `final` and annotated with `@JsOverlay` so GWT compiler understands that this method doesn't exist in the instance, and use the method as a static method instead. Also, the `@JsonIgnore` annotation is added so the server side serializer library does not include the getter in the final JSON. Alternatively, you can use a non-bean friendly method so the parser library does not include the property during serialization. We internally ALWAYS add `final @JsOverlay @JsonIgnore` to all those extension methods, in this exact order.
 
-```java
-class NewClass {
-    public @Nullable String theField;
-}
-```
+This extension method will be used intensively to be able to use all other java types in DTOs writing a reasonable clean and organized code.
 
-### Operating with lists 📝 
+### Operating with streams and collections 📝
+
+First of all, collections are not so critical. The first thing most people miss when it sees that you are forced to use arrays is to be able to use lists or sets. You must understand that DTOs represent data to be transmitted, so in a kind of simplify perspective, they represent the scheme of a JSON string. Those structures are immutables, you either encode it or decode, but the encoded message is never mutated. You MUST think that way to be to use the DTO strategy successfully. So if the DTO must be treated as an immutable data structure, collections are not that useful. And, in our experience, the actual data is frequently transformed or reduced to some other view friendly structure. So most of the time what you actually need is a fluent API to transform the data into some final result and not the collection itself. And since java 8 we have `Stream.of` that accept an array and you can declaratively express the collection transformation.
+
+**Use streams as much as possible** to create and consume DTOs. For example, in our server-side entities, we frequently have a method `toDto` that will map collections to arrays this way `dto.fooArray = entity.fooList.stream().toArray(Foo[]::new);`. And we frequently consume this array in the client side presenters using `Stream.of(dto.fooArray).count()` or `Stream.of(dto.fooArray).filter(f -> f.label.equals("bar")).collect(toList())`.
 
 Accessing your list is simple as:
 
