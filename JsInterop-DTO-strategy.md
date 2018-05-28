@@ -9,15 +9,15 @@ A basic example of the [nominatim](https://github.com/ibaca/autorest-nominatim-e
     public double importance; //ex: 0.73359836669253
 }
 ```
-The type `SearchResult` is what we call a **DTO**. And this DTO can be serialized or deserialized in the server using default configuration of almost any JSON encoding library (tested on Jackson and Gson) and also can be serialized or deserialized in the client side using just native `JSON.stringify` and `JSON.parse` and it will work in GWT. This is the whole point, we want to define our REST models using Java, and we want to be able to use this common model on both sides. 
+The type `SearchResult` is what we call a **DTO**. And this DTO can be serialized or deserialized in the server using default configuration of almost any JSON encoding library (tested on Jackson and Gson) and also can be serialized or deserialized in the client side using just native `JSON.stringify` and `JSON.parse` and it will work in GWT [http://www.gwtproject.org/doc/latest/DevGuideCodingBasicsJsInterop.html](JsInterop). This is the whole point, we want to define our REST models using Java, and we want to be able to use this common model on both sides. 
 
 The `@JsType` annotation might be a bit scary, but it just means, in the GWT context, that this type is a plain Javascript Object and not an actual java class, and it is this _"is not an actual java class"_ what will make it so **limited**.
 
-On the other hand, the DTO strategy has the big advantage of being super-lightweight on the client side. This strategy does not generate code, it doesn't increment compilation times, and it uses the natively parsed JSON response. Almost all other strategies force you to create a parallel tree of instances, and it copies all values from the parsed JSON to the final "pure java" structure. Those strategies have other advantages, and... actually, this DTO strategy is all about limitations. So if eventually, these limitations don't fit your needs, you will get forced to use those other strategies like [gwt-jackson](https://github.com/nmorel/gwt-jackson).
+On the other hand, the DTO strategy has the big advantage of being super-lightweight on the client side. This strategy does not generate client-side code, it doesn't increment compilation times, and it uses the natively parsed JSON response. Almost all other strategies force you to create a parallel tree of instances, and it copies all values from the parsed JSON to the final "pure java" structure. Those strategies have other advantages, and... actually, this DTO strategy is all about limitations. So if eventually, these limitations don't fit your needs, you will get forced to use those other strategies like [gwt-jackson](https://github.com/nmorel/gwt-jackson).
 
 Dealing with DTOs is easy! You only need to follow a few rules detailed here with examples. 
 
-### Compatible types 🔢
+## Compatible types 🔢
 
 DTOs are classes annotated with `@JsType(namespace = GLOBAL, name = "Object", isNative = true)` and all its fields are of any of these types **compatible types**:
 * **Primitive types** (only byte, short, int, ~~long~~, float, double, boolean, chart)  
@@ -26,7 +26,7 @@ DTOs are classes annotated with `@JsType(namespace = GLOBAL, name = "Object", is
 * **Arrays of** a compatible type
 * **DTOs** (yep, this is recursive!)
 
-DTOs limitations (bc in the client side DTO instances are `Objects` instantiated by the JSON.parse function):
+DTOs have these limitations (because in the client side DTO instances are `Objects` instantiated by the JSON.parse function):
 * primitive fields do not have default values (this also means primitive field might be null on the client side!)
 * cannot have initializers (so the primitive nullability cannot be solved using default values)
 * cannot have constructors 
@@ -47,9 +47,9 @@ Then how would you give default values or avoid the fearsome _null_? **ALWAYS** 
 ```
 Factories are a good idea anyways. So just be clean and always instantiate DTOs using a factory. If the instance has primitives always initialize them in the factory.
 
-### Getters and setters 📚 
+## Getters and setters 📚 
 
-As you can see in previous examples, getter and setter aren't used. We strongly discourage using it. DTOs MUST not have any behavior, only data. Getters and setter add no value, no clarity. So, **always** declare fields as fields, no getters and setters.
+As you can see in previous examples, getter and setter aren't used. We strongly discourage using it. DTOs MUST not have any behavior, only data. Getters and setter add no value, nor clarity. So, **always** declare fields as fields, no getters/setters.
 
 BUT! sometimes it is useful to add some java friendly transform utility. This method will not describe the content of the DTO, it just adds some nice transformation. Those methods are called "extension methods" (bc there are actually poor man's extension methods) and can be defined this way:
 
@@ -66,45 +66,66 @@ Must be `final` and annotated with `@JsOverlay` so GWT compiler understands that
 
 This extension method will be used intensively to be able to use all other java types in DTOs writing a reasonable clean and organized code.
 
-### Operating with streams and collections 📝
+## Unsupported value types
+
+List of common value types and the recommended strategy:
+
+| Type | Encode | Decode |
+|------|--------|--------|
+| Short* | dec == null ? null : Double.valueOf(dec) | enc == null ? null : enc.shortValue() |
+| Integer* | dec == null ? null : Double.valueOf(dec) | enc == null ? null : enc.intValue() |
+| Byte* | dec == null ? Double.valueOf(dec) | enc == null ? null : enc.byteValue() |
+| Long | dec.toString() | Long.valueOf(enc) |
+| Date | (double) dec.getTime() | new Double((long) enc) |
+| Date (seconds) | (int) (dec.getTime() / 1000L) | new Date(enc * 1000L) |
+| BigInteger | dec.toString() | new BigInteger(enc) |
+| BigDecimal | dec.toString() | new BigDecimal(enc) |
+| Enum | dec.ordinal() | Enum.values[enc] |
+
+_*Note that non nullable boxed type it is **always** recommended to transport them as primitive types._ Other boxed types might be useful if you need to transport nullable values, so `Short`, `Integer` and `Byte` should only be used as `@Nullable Short`, etc. And the encoder and decoder should be safe guardaed as `x == null ? null : encode/decode`. If your domain excludes some values, for example a 0 date might represent `null` or and enum ordinal 0 means _default/fallback/unknown_, in this case it is recommended to use a primitive type instead of a `@Nullable Double`.
+```java
+public @Nullable Double createAt; // strategy 1, using nullable Double
+public final @JsOverlay @JsonIgnore Date getCreatedAtDate() { 
+    return createdAt == null ? null : new Date(createdAt.longValue)); }
+public final @JsOverlay void setCreatedAtDate(@Nullable Date createdAt) { 
+    this.createdAt = createdAt == null ? null : (double) createdAt.getTime(); }
+
+public int createAt; // strategy 2, using zero int
+public final @JsOverlay @JsonIgnore Date getCreatedAtDate() { 
+    return createdAt == 0 ? null : new Date(createdAt * 1000L)); }
+public final @JsOverlay void setCreatedAtDate(@Nullable Date createdAt) { 
+    this.createdAt = createdAt == null ? 0 : (int) (createdAt.getTime() / 1000L); }
+```
+The **most important* fact here is that in these unsupported-value-types, you must always set and get the value using the extension method, so you are sure that the final codec is only in one place. *NEVER* extract the nullability or `int -> Double` logic out of the DTO or you will end up with a encoding mess and you will blame the DTO strategy! PLEASE, be organized and be conscious that for unsupported-value-types you need to choose an encoding technique, this decision *MUST* always be annotated in a getter and setter just bellow the field itself! **DO NOT** move the getter/setter down to the "method" section, put always just in the next line because the encoding is part of the definition of the field and must be as near as possible. This is NOT a java class, this is a DTO.
+
+### Enums 🏷 
+
+You can either choose to serialize the enum as `int` or as `String`. In both cases it is strongly recommended to add the getter and setter as an extension method, so you can assert the correctness of the unsafe primitive representation. A `TypeEnum` serialized as `String` will looks like:
+```java
+public String type;
+public final @JsOverlay @JsonIgnore TypeEnum getTypeEnum() { return TypeEnum.valueOf(type); }
+public final @JsOverlay @JsonIgnore void setTypeEnum(TypeEnum type) { this.type = type.name(); }
+```
+
+If you are going to transmit a lot of data, you may prefer to use the ordinal approach:
+```java
+public int type;
+public final @JsOverlay @JsonIgnore TypeEnum getTypeEnum() { return TypeEnum.values()[type]; }
+public final @JsOverlay @JsonIgnore void setTypeEnum(TypeEnum type) { this.type = type.ordinal(); }
+```
+
+**TIP:** `TypeEnum.values()` returns a new instance each time (at least in GWT) so if you are using ordinal as a performance improvemente, it is a good idea to save `TypeEnum.values()` in a constant too.
+
+### Streams and Collections 📝
 
 First of all, collections are not so critical. The first thing most people miss when it sees that you are forced to use arrays is to be able to use lists or sets. You must understand that DTOs represent data to be transmitted, so in a kind of simplify perspective, they represent the scheme of a JSON string. Those structures are immutables, you either encode it or decode, but the encoded message is never mutated. You MUST think that way to be to use the DTO strategy successfully. So if the DTO must be treated as an immutable data structure, collections are not that useful. And, in our experience, the actual data is frequently transformed or reduced to some other view friendly structure. So most of the time what you actually need is a fluent API to transform the data into some final result and not the collection itself. And since java 8 we have `Stream.of` that accept an array and you can declaratively express the collection transformation.
 
 **Use streams as much as possible** to create and consume DTOs. For example, in our server-side entities, we frequently have a method `toDto` that will map collections to arrays this way `dto.fooArray = entity.fooList.stream().toArray(Foo[]::new);`. And we frequently consume this array in the client side presenters using `Stream.of(dto.fooArray).count()` or `Stream.of(dto.fooArray).filter(f -> f.label.equals("bar")).collect(toList())`.
 
-Accessing your list is simple as:
-
+It is strongly encouraged to use the `Stream` approach as much as possible, you will find it much more clean, descriptive and performant at the same time. But if your code end up requiring the whole collection in multiple place you can alway add the collection extension method:
 ```java
-public Type[] typeList;
-public final @JsOverlay @JsonIgnore List<Type> getTypeList() { return Arrays.asList(typeList); }
+public Foo[] foos;
+public final @JsOverlay @JsonIgnore List<Foo> getFooList() { return Arrays.asList(foos); }
+public final @JsOverlay void setFooList(List<Foo> fooList) { foos = fooList.toArray(new Foo[0]); }
 ```
-
-In case you are dealing with _@Nullable_ arrays, no worries! Here's the solution:
-
-```java
-// The functions that will make possible the transition between arrays and lists:
-
-public static <T> List<T> optToList(@Nullable T[] data) {
-    return data == null ? emptyList() : Arrays.asList(data); }
-public static <T> T[] optToArray(List<T> list, IntFunction<T[]> generator) {
-    return list.toArray(generator.apply(0)); 
-}
-
-//Back to our DTO:
-
-public @Nullable Type[] typeItems;
-public final @JsOverlay @JsonIgnore List<Type> getItemList() { return optToList(typeItems); }
-public final @JsOverlay @JsonIgnore void setItemList(List<Type> list) {
-            this.typeItems = optToArray(list, Type[]::new);
-}
-
-````
-### Dealing with enums 🏷 
-
-You will read and write _enums_ through _String_ fields:
-
-```java
-public String type;
-public final @JsOverlay @JsonIgnore TypeEnum getTypeEnum() { return TypeEnum.valueOf(type); }
-public final @JsOverlay @JsonIgnore void setTypeEnum(AnEnum.Type type) { this.type = type.name(); }
-```
+_Note that the returned list is immutable._
