@@ -129,3 +129,9 @@ public final @JsOverlay @JsonIgnore List<Foo> getFooList() { return Arrays.asLis
 public final @JsOverlay void setFooList(List<Foo> fooList) { foos = fooList.toArray(new Foo[0]); }
 ```
 _Note that the returned list is immutable._
+
+### Inheritance 💀
+
+Try to avoid it! but if you really need it this is a possible implementation.
+
+https://gist.github.com/ibaca/89a2056a862a15c24cb93cdcff908b1f 
