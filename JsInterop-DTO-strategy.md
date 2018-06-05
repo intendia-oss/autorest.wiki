@@ -66,7 +66,7 @@ Must be `final` and annotated with `@JsOverlay` so GWT compiler understands that
 
 This extension method will be used intensively to be able to use all other java types in DTOs writing a reasonable clean and organized code.
 
-## Unsupported value types
+## Unsupported value types 🔴 
 
 List of common value types and the recommended strategy:
 
@@ -132,6 +132,9 @@ _Note that the returned list is immutable._
 
 ### Inheritance 💀
 
-Try to avoid it! but if you really need it this is a possible implementation.
+Try to avoid it! but if you really need it [this is a possible implementation](https://gist.github.com/ibaca/89a2056a862a15c24cb93cdcff908b1f).
 
-https://gist.github.com/ibaca/89a2056a862a15c24cb93cdcff908b1f 
+### And theres more! 📝 
+
+If you want to keep reading about, check out [this document of Nextgen GWT/JavaScript Interoperability
+](https://docs.google.com/document/d/10fmlEYIHcyead_4R1S5wKGs1t2I7Fnp_PaNaa7XTEk0/edit).
