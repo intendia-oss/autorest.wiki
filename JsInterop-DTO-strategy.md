@@ -9,7 +9,7 @@ A basic example of the [nominatim](https://github.com/ibaca/autorest-nominatim-e
     public double importance; //ex: 0.73359836669253
 }
 ```
-The type `SearchResult` is what we call a **DTO**. And this DTO can be serialized or deserialized in the server using default configuration of almost any JSON encoding library (tested on Jackson and Gson) and also can be serialized or deserialized in the client side using just native `JSON.stringify` and `JSON.parse` and it will work in GWT [http://www.gwtproject.org/doc/latest/DevGuideCodingBasicsJsInterop.html](JsInterop). This is the whole point, we want to define our REST models using Java, and we want to be able to use this common model on both sides. 
+The type `SearchResult` is what we call a **DTO**. And this DTO can be serialized or deserialized in the server using default configuration of almost any JSON encoding library (tested on Jackson and Gson) and also can be serialized or deserialized in the client side using just native `JSON.stringify` and `JSON.parse` and it will work in GWT [JsInterop](http://www.gwtproject.org/doc/latest/DevGuideCodingBasicsJsInterop.html). This is the whole point, we want to define our REST models using Java, and we want to be able to use this common model on both sides. 
 
 The `@JsType` annotation might be a bit scary, but it just means, in the GWT context, that this type is a plain Javascript Object and not an actual java class, and it is this _"is not an actual java class"_ what will make it so **limited**.
 
@@ -118,7 +118,7 @@ public final @JsOverlay @JsonIgnore void setTypeEnum(TypeEnum type) { this.type 
 
 ### Streams and Collections 📝
 
-First of all, collections are not so critical. The first thing most people miss when it sees that you are forced to use arrays is to be able to use lists or sets. You must understand that DTOs represent data to be transmitted, so in a kind of simplify perspective, they represent the scheme of a JSON string. Those structures are immutables, you either encode it or decode, but the encoded message is never mutated. You MUST think that way to be to use the DTO strategy successfully. So if the DTO must be treated as an immutable data structure, collections are not that useful. And, in our experience, the actual data is frequently transformed or reduced to some other view friendly structure. So most of the time what you actually need is a fluent API to transform the data into some final result and not the collection itself. And since java 8 we have `Stream.of` that accept an array and you can declaratively express the collection transformation.
+First of all, collections are not so critical. The first thing most people miss when it sees that you are forced to use arrays is to be able to use lists or sets. You must understand that DTOs represent data to be transmitted, so in a kind of simplify perspective, they represent the scheme of a JSON string. Those structures are immutables, you either encode it or decode, but the encoded message is never mutated. You MUST think that way to be to use the DTO strategy successfully. So if the DTO must be treated as an immutable data structure, collections are not that useful. And, in our experience, the actual data is frequently transformed, filtered and reduced to some other view friendly structure. So most of the time what you actually need is a fluent API to transform the data into some final result and not the collection itself. And since java 8 we have `Stream.of` that accept an array and you can declaratively express the collection transformation.
 
 **Use streams as much as possible** to create and consume DTOs. For example, in our server-side entities, we frequently have a method `toDto` that will map collections to arrays this way `dto.fooArray = entity.fooList.stream().toArray(Foo[]::new);`. And we frequently consume this array in the client side presenters using `Stream.of(dto.fooArray).count()` or `Stream.of(dto.fooArray).filter(f -> f.label.equals("bar")).collect(toList())`.
 
@@ -134,7 +134,6 @@ _Note that the returned list is immutable._
 
 Try to avoid it! but if you really need it [this is a possible implementation](https://gist.github.com/ibaca/89a2056a862a15c24cb93cdcff908b1f).
 
-### And theres more! 📝 
+### And there's more! 📝 
 
-If you want to keep reading about, check out [this document of Nextgen GWT/JavaScript Interoperability
-](https://docs.google.com/document/d/10fmlEYIHcyead_4R1S5wKGs1t2I7Fnp_PaNaa7XTEk0/edit).
+If you want to keep reading about, check out [this document of GWT JavaScript Interoperability](https://docs.google.com/document/d/10fmlEYIHcyead_4R1S5wKGs1t2I7Fnp_PaNaa7XTEk0/edit).
