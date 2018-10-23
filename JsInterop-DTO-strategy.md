@@ -2,7 +2,7 @@ This strategy is used to specify JSON models compatibles with Java servers and G
 ![image](https://user-images.githubusercontent.com/1042225/40441171-84db5032-5ec0-11e8-948e-434eaf661607.png)
 
 A basic example of the [nominatim](https://github.com/ibaca/autorest-nominatim-example) REST service model defined using this strategy:
-```
+```java
 @JsType(isNative = true, namespace = JsPackage.GLOBAL, name = "Object") class SearchResult {
     public String display_name; //ex: "Málaga, Provincia de Málaga, Andalusia, Spain"
     public String lat, lon; //ex: lat: "36.7210805", lon: "-4.4210409"
@@ -120,7 +120,7 @@ public final @JsOverlay @JsonIgnore void setTypeEnum(TypeEnum type) { this.type 
 
 First of all, collections are not so critical. The first thing most people miss when it sees that you are forced to use arrays is to be able to use lists or sets. You must understand that DTOs represent data to be transmitted, so in a kind of simplify perspective, they represent the scheme of a JSON string. Those structures are immutables, you either encode it or decode, but the encoded message is never mutated. You MUST think that way to be to use the DTO strategy successfully. So if the DTO must be treated as an immutable data structure, collections are not that useful. And, in our experience, the actual data is frequently transformed, filtered and reduced to some other view friendly structure. So most of the time what you actually need is a fluent API to transform the data into some final result and not the collection itself. And since java 8 we have `Stream.of` that accept an array and you can declaratively express the collection transformation.
 
-**Use streams as much as possible** to create and consume DTOs. For example, in our server-side entities, we frequently have a method `toDto` that will map collections to arrays this way `dto.fooArray = entity.fooList.stream().toArray(Foo[]::new);`. And we frequently consume this array in the client side presenters using `Stream.of(dto.fooArray).count()` or `Stream.of(dto.fooArray).filter(f -> f.label.equals("bar")).collect(toList())`.
+**Use streams as much as possible** to create and consume DTOs. For example, in our server-side entities, we frequently have a method `toDto` that will map collections to arrays this way `dto.fooArray = entity.fooList.stream().map(Foo::toDto).toArray(FooDto[]::new);`. And we frequently consume this array in the client side presenters using `Stream.of(dto.fooArray).count()` or `Stream.of(dto.fooArray).filter(f -> f.label.equals("bar")).collect(toList())`.
 
 It is strongly encouraged to use the `Stream` approach as much as possible, you will find it much more clean, descriptive and performant at the same time. But if your code end up requiring the whole collection in multiple place you can alway add the collection extension method:
 ```java
