@@ -82,7 +82,9 @@ List of common value types and the recommended strategy:
 | BigDecimal | dec.toString() | new BigDecimal(enc) |
 | Enum | dec.ordinal() | Enum.values[enc] |
 
-_*Note that non nullable boxed type it is **always** recommended to transport them as primitive types._ Other boxed types might be useful if you need to transport nullable values, so `Short`, `Integer` and `Byte` should only be used as `@Nullable Short`, etc. And the encoder and decoder should be safe guardaed as `x == null ? null : encode/decode`. If your domain excludes some values, for example a 0 date might represent `null` or and enum ordinal 0 means _default/fallback/unknown_, in this case it is recommended to use a primitive type instead of a `@Nullable Double`.
+_*Note that non-nullable boxed type it is **always** recommended to transport them as primitive types._ 
+
+Other boxed types might be useful if you need to transport nullable values, so `Short`, `Integer` and `Byte` should only be used as `@Nullable Short`, etc. And the encoder and decoder should be safeguarded as `x == null ? null : encode/decode`. If your domain excludes some values, for example, a 0 date might represent `null` or and enum ordinal 0 means _default/fallback/unknown_, in this case, it is recommended to use a primitive type instead of a `@Nullable Double`.
 ```java
 public @Nullable Double createAt; // strategy 1, using nullable Double
 public final @JsOverlay @JsonIgnore Date getCreatedAtDate() { 
@@ -96,7 +98,7 @@ public final @JsOverlay @JsonIgnore Date getCreatedAtDate() {
 public final @JsOverlay void setCreatedAtDate(@Nullable Date createdAt) { 
     this.createdAt = createdAt == null ? 0 : (int) (createdAt.getTime() / 1000L); }
 ```
-The **most important* fact here is that in these unsupported-value-types, you must always set and get the value using the extension method, so you are sure that the final codec is only in one place. *NEVER* extract the nullability or `int -> Double` logic out of the DTO or you will end up with a encoding mess and you will blame the DTO strategy! PLEASE, be organized and be conscious that for unsupported-value-types you need to choose an encoding technique, this decision *MUST* always be annotated in a getter and setter just bellow the field itself! **DO NOT** move the getter/setter down to the "method" section, put always just in the next line because the encoding is part of the definition of the field and must be as near as possible. This is NOT a java class, this is a DTO.
+The **most important* fact here is that in these unsupported-value-types, you must always set and get the value using the extension method, so you are sure that the final codec is only in one place. *NEVER* extract the nullability or `int -> Double` logic out of the DTO or you will end up with an encoding mess and you will blame the DTO strategy! PLEASE, be organized and be conscious that for unsupported-value-types you need to choose an encoding technique, this decision *MUST* always be annotated in a getter and setter just below the field itself! **DO NOT** move the getter/setter down to the "method" section, place it always just in the next line because the encoding is part of the definition of the field and must be as near as possible. This is NOT a java class, this is a DTO.
 
 ### Enums 🏷 
 
