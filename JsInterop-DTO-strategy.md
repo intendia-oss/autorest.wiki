@@ -20,7 +20,7 @@ Dealing with DTOs is easy! You only need to follow a few rules detailed here wit
 ## Compatible types 🔢
 
 DTOs are classes annotated with `@JsType(namespace = GLOBAL, name = "Object", isNative = true)` and all its fields are of any of these types **compatible types**:
-* **Primitive types** (only byte, short, int, ~~long~~, float, double, boolean, chart)  
+* **Primitive types** (only byte, short, int, long*, float, double, boolean, chart)  
 * **Boxed types** (only Boolean, Double)
 * **String**
 * **Arrays of** a compatible type
@@ -28,6 +28,7 @@ DTOs are classes annotated with `@JsType(namespace = GLOBAL, name = "Object", is
 
 DTOs have these limitations (because in the client side DTO instances are `Objects` instantiated by the JSON.parse function):
 * primitive fields do not have default values (this also means primitive field might be null on the client side!)
+* long primitives can be used but must be between `[-2^44, 2^44]` ([more info](https://github.com/intendia-oss/autorest/issues/12))
 * cannot have initializers (so the primitive nullability cannot be solved using default values)
 * cannot have constructors 
 
@@ -72,15 +73,15 @@ List of common value types and the recommended strategy:
 
 | Type | Encode | Decode |
 |------|--------|--------|
-| Short* | dec == null ? null : Double.valueOf(dec) | enc == null ? null : enc.shortValue() |
-| Integer* | dec == null ? null : Double.valueOf(dec) | enc == null ? null : enc.intValue() |
-| Byte* | dec == null ? Double.valueOf(dec) | enc == null ? null : enc.byteValue() |
-| Long | dec.toString() | Long.valueOf(enc) |
-| Date | (double) dec.getTime() | new Double((long) enc) |
-| Date (seconds) | (int) (dec.getTime() / 1000L) | new Date(enc * 1000L) |
-| BigInteger | dec.toString() | new BigInteger(enc) |
-| BigDecimal | dec.toString() | new BigDecimal(enc) |
-| Enum | dec.ordinal() | Enum.values[enc] |
+| Short* | `dec == null ? null : Double.valueOf(dec)` | `enc == null ? null : enc.shortValue()` |
+| Integer* | `dec == null ? null : Double.valueOf(dec)` | `enc == null ? null : enc.intValue()` |
+| Byte* | `dec == null ? Double.valueOf(dec)` | `enc == null ? null : enc.byteValue()` |
+| Long | `dec.toString()` | `Long.valueOf(enc)` |
+| Date | `(double) dec.getTime()` | `new Double((long) enc)` |
+| Date (seconds) | `(int) (dec.getTime() / 1000L)` | `new Date(enc * 1000L)` |
+| BigInteger | `dec.toString()` | `new BigInteger(enc)` |
+| BigDecimal | `dec.toString()` | `new BigDecimal(enc)` |
+| Enum | `dec.ordinal()` | `Enum.values[enc]` |
 
 _*Note that non-nullable boxed type it is **always** recommended to transport them as primitive types._ 
 
@@ -98,7 +99,7 @@ public final @JsOverlay @JsonIgnore Date getCreatedAtDate() {
 public final @JsOverlay void setCreatedAtDate(@Nullable Date createdAt) { 
     this.createdAt = createdAt == null ? 0 : (int) (createdAt.getTime() / 1000L); }
 ```
-The **most important* fact here is that in these unsupported-value-types, you must always set and get the value using the extension method, so you are sure that the final codec is only in one place. *NEVER* extract the nullability or `int -> Double` logic out of the DTO or you will end up with an encoding mess and you will blame the DTO strategy! PLEASE, be organized and be conscious that for unsupported-value-types you need to choose an encoding technique, this decision *MUST* always be annotated in a getter and setter just below the field itself! **DO NOT** move the getter/setter down to the "method" section, place it always just in the next line because the encoding is part of the definition of the field and must be as near as possible. This is NOT a java class, this is a DTO.
+It is strongly recommended that you always access the value using the extension method, so you are sure that the final codec is only in one place. *NEVER* extract the nullability or codec logic out of the DTO or you will end up with an encoding mess! PLEASE, be conscious that for unsupported-value-types you need to choose an encoding technique, this decision *MUST* always be annotated in the overlay-getter/setter just below the field itself! **DO NOT** move the overaly-getter/setter down to the "method" section, place it always just in the next line because the encoding is part of the definition of the field and must be as near as possible. This is NOT a java class, this is a JsInterop DTO.
 
 ### Enums 🏷 
 
